@@ -1,0 +1,82 @@
+const $ = (selector, parent = document) => parent.querySelector(selector);
+const $$ = (selector, parent = document) => [...parent.querySelectorAll(selector)];
+
+// القائمة للموبايل
+const menuToggle = $('#menuToggle');
+const navLinks = $('#navLinks');
+menuToggle.addEventListener('click', () => {
+  const isOpen = navLinks.classList.toggle('open');
+  menuToggle.setAttribute('aria-expanded', String(isOpen));
+});
+$$('#navLinks a').forEach(link => link.addEventListener('click', () => {
+  navLinks.classList.remove('open');
+  menuToggle.setAttribute('aria-expanded', 'false');
+}));
+
+// الوضع الفاتح والداكن
+$('#themeToggle').addEventListener('click', () => {
+  document.body.classList.toggle('light');
+  $('#themeToggle').textContent = document.body.classList.contains('light') ? '☾' : '☼';
+});
+
+// شريط تقدم السكرول وتغيير الهيدر
+const header = $('.header');
+const progress = $('#scrollProgress');
+window.addEventListener('scroll', () => {
+  const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+  progress.style.width = `${maxScroll > 0 ? (window.scrollY / maxScroll) * 100 : 0}%`;
+  header.classList.toggle('scrolled', window.scrollY > 20);
+}, { passive: true });
+
+// ظهور العناصر عند الوصول إليها
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.12 });
+$$('.reveal').forEach(el => observer.observe(el));
+
+// فلترة المشاريع
+const filters = $$('.filter');
+const projects = $$('.project-card');
+const emptyState = $('#emptyState');
+filters.forEach(button => button.addEventListener('click', () => {
+  filters.forEach(item => item.classList.remove('active'));
+  button.classList.add('active');
+  const selected = button.dataset.filter;
+  let visibleCount = 0;
+  projects.forEach(card => {
+    const show = selected === 'all' || card.dataset.category === selected;
+    card.hidden = !show;
+    if (show) visibleCount++;
+  });
+  emptyState.hidden = visibleCount !== 0;
+}));
+
+// نافذة عرض تفاصيل المشروع
+const lightbox = $('#lightbox');
+const lightboxImage = $('#lightboxImage');
+function closeLightbox() {
+  lightbox.classList.remove('open');
+  lightbox.setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = '';
+}
+projects.forEach(card => {
+  $('.project-image', card).addEventListener('click', () => {
+    lightboxImage.src = card.dataset.image;
+    lightboxImage.alt = card.dataset.title;
+    $('#lightboxTitle').textContent = card.dataset.title;
+    $('#lightboxType').textContent = card.dataset.type;
+    lightbox.classList.add('open');
+    lightbox.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  });
+});
+$('#lightboxClose').addEventListener('click', closeLightbox);
+lightbox.addEventListener('click', event => { if (event.target === lightbox) closeLightbox(); });
+document.addEventListener('keydown', event => { if (event.key === 'Escape') closeLightbox(); });
+
+$('#year').textContent = new Date().getFullYear();
